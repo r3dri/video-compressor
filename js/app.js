@@ -118,14 +118,12 @@ async function getFFmpeg() {
 async function loadFFmpeg() {
     $('statusNote').textContent = 'Загружаем движок FFmpeg. При первом запуске это может занять некоторое время…';
     // FFmpeg и воркер лежат в репозитории (тот же origin), иначе браузер блокирует создание Worker с чужого домена (CDN).
-    let FFmpegClass, util;
+    let FFmpegClass;
+    const entry = localURL('ffmpeg/ffmpeg/index.js');
     try {
-        [{ FFmpeg: FFmpegClass }, util] = await Promise.all([
-            import(localURL('ffmpeg/ffmpeg/index.js')),
-            import(localURL('ffmpeg/util/index.js'))
-        ]);
+        ({ FFmpeg: FFmpegClass } = await import(entry));
     } catch (error) {
-        throw new Error('не найдены локальные файлы FFmpeg в папке vendor/ (' + (error && error.message ? error.message : error) + ')');
+        throw new Error('не удалось загрузить ' + entry + ' — проверьте, что файл есть в репозитории и открывается в браузере (' + (error && error.message ? error.message : error) + ')');
     }
     const instance = new FFmpegClass();
     instance.on('log', ({ message }) => { $('statusNote').textContent = message.slice(0, 220); });
@@ -137,7 +135,7 @@ async function loadFFmpeg() {
         coreURL: localURL('ffmpeg/core/ffmpeg-core.js'),
         wasmURL: localURL('ffmpeg/core/ffmpeg-core.wasm')
     });
-    ffmpeg = instance; fetchFileFn = util.fetchFile; ffmpegLoaded = true;
+    ffmpeg = instance; fetchFileFn = async file => new Uint8Array(await file.arrayBuffer()); ffmpegLoaded = true;
     return { engine: ffmpeg, fetchFile: fetchFileFn };
 }
 function scaledDimensions(width, height, maxLongEdge) {
