@@ -4,7 +4,7 @@
 
 ### Локальное сжатие видео прямо в браузере на FFmpeg.wasm
 
-[![GitHub Pages](https://img.shields.io/badge/GitHub-Pages-blue?logo=github)](https://r3dri.github.io/Video-compressor/)
+[![GitHub Pages](https://img.shields.io/badge/GitHub-Pages-blue?logo=github)](https://r3dri.github.io/video-compressor/)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Made with JavaScript](https://img.shields.io/badge/Made%20with-JavaScript-f7df1e?logo=javascript&logoColor=black)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
 [![FFmpeg.wasm](https://img.shields.io/badge/FFmpeg-wasm-007808?logo=ffmpeg&logoColor=white)](https://ffmpegwasm.netlify.app/)
@@ -14,7 +14,7 @@
 **Ваше видео остаётся на вашем устройстве. Никаких серверов. Полная приватность.**
 
 <div align="center">
-  <a href="https://r3dri.github.io/Video-compressor/" target="_blank">
+  <a href="https://r3dri.github.io/video-compressor/" target="_blank">
     <img src="https://img.shields.io/badge/_Открыть_приложение-007AFF?style=for-the-badge&logo=rocket&logoColor=white" alt="Открыть приложение">
   </a>
 </div>
@@ -32,8 +32,6 @@
 - 🔁 Скопировать исходные потоки без перекодирования и потери качества
 
 Всё работает **полностью в вашем браузере** — видео никогда не покидает ваше устройство и не отправляется на сервер.
-
-Интерфейс продолжает стилистику [Code Cleaner](https://r3dri.github.io/Code-cleaner/): Apple-like дизайн, тёмная и светлая темы, синие акценты, скруглённые панели, SVG-иконки и плавные анимации.
 
 ---
 
@@ -123,23 +121,21 @@
 
 ### Онлайн (через GitHub Pages)
 
-1. Перейдите на [демо-страницу](https://r3dri.github.io/Video-compressor/)
+1. Перейдите на [демо-страницу](https://r3dri.github.io/video-compressor/)
 2. Перетащите видео в зону загрузки или нажмите для выбора
 3. Выберите разрешение и степень сжатия
 4. Нажмите "Сжать видео"
 5. Скачайте готовый файл
 
-> [!IMPORTANT]
-> Для первой загрузки FFmpeg требуется интернет-соединение и доступ к jsDelivr CDN. Само видео обрабатывается в браузере и не отправляется на сервер.
 
 ### Локально
 
 ```bash
 # Клонируйте репозиторий
-git clone https://github.com/r3dri/Video-compressor.git
+git clone https://github.com/r3dri/video-compressor.git
 
 # Запустите локальный сервер
-cd Video-compressor
+cd video-compressor
 python -m http.server 8000
 ```
 

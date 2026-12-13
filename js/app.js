@@ -2,7 +2,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const fileInput = $('fileInput'), dropZone = $('dropZone'), dropZoneInner = $('dropZoneInner'), workspace = $('workspace');
-let sourceFile = null, videoURL = null, outputURL = null, ffmpeg = null, ffmpegLoaded = false, resolution = '720', lastProgress = 0;
+let sourceFile = null, videoURL = null, outputURL = null, ffmpeg = null, ffmpegLoaded = false, fetchFileFn = null, resolution = '720', lastProgress = 0;
 const formatSize = bytes => { if (!bytes) return '0 Б'; const units=['Б','КБ','МБ','ГБ']; const i=Math.min(Math.floor(Math.log(bytes)/Math.log(1024)),3); return `${(bytes/1024**i).toFixed(i?2:0)} ${units[i]}`; };
 
 function applyTheme(theme) {
@@ -107,27 +107,38 @@ function setProgress(percent, message) {
     $('statusArea').classList.remove('hidden'); $('statusArea').classList.add('flex');
     $('progressBar').style.width = `${percent}%`; $('progressText').textContent = `${Math.round(percent)}%`; $('statusText').textContent = message;
 }
+const VENDOR = 'vendor/';
+const localURL = path => new URL(VENDOR + path, document.baseURI).href;
+let ffmpegLoading = null;
 async function getFFmpeg() {
-    if (ffmpegLoaded) return ffmpeg;
+    if (ffmpegLoaded) return { engine: ffmpeg, fetchFile: fetchFileFn };
+    if (!ffmpegLoading) ffmpegLoading = loadFFmpeg().finally(() => { ffmpegLoading = null; });
+    return ffmpegLoading;
+}
+async function loadFFmpeg() {
     $('statusNote').textContent = 'Загружаем движок FFmpeg. При первом запуске это может занять некоторое время…';
-    // Dynamic imports keep file selection and drag-and-drop working even if a CDN is unavailable.
-    const [{ FFmpeg }, { fetchFile, toBlobURL }] = await Promise.all([
-        import('https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js'),
-        import('https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/esm/index.js')
-    ]);
-    ffmpeg = new FFmpeg();
-    ffmpeg.on('log', ({ message }) => { $('statusNote').textContent = message.slice(0, 220); });
-    ffmpeg.on('progress', ({ progress }) => {
+    // FFmpeg и воркер лежат в репозитории (тот же origin), иначе браузер блокирует создание Worker с чужого домена (CDN).
+    let FFmpegClass, util;
+    try {
+        [{ FFmpeg: FFmpegClass }, util] = await Promise.all([
+            import(localURL('ffmpeg/ffmpeg/index.js')),
+            import(localURL('ffmpeg/util/index.js'))
+        ]);
+    } catch (error) {
+        throw new Error('не найдены локальные файлы FFmpeg в папке vendor/ (' + (error && error.message ? error.message : error) + ')');
+    }
+    const instance = new FFmpegClass();
+    instance.on('log', ({ message }) => { $('statusNote').textContent = message.slice(0, 220); });
+    instance.on('progress', ({ progress }) => {
         const value = Math.max(lastProgress, Math.min(99, Math.round(progress * 100)));
         lastProgress = value; $('progressBar').style.width = `${value}%`; $('progressText').textContent = `${value}%`; $('statusText').textContent = 'Кодирование видео…';
     });
-    const base = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd';
-    await ffmpeg.load({
-        coreURL: await toBlobURL(`${base}/ffmpeg-core.js`, 'text/javascript'),
-        wasmURL: await toBlobURL(`${base}/ffmpeg-core.wasm`, 'application/wasm')
+    await instance.load({
+        coreURL: localURL('ffmpeg/core/ffmpeg-core.js'),
+        wasmURL: localURL('ffmpeg/core/ffmpeg-core.wasm')
     });
-    ffmpegLoaded = true;
-    return { engine: ffmpeg, fetchFile };
+    ffmpeg = instance; fetchFileFn = util.fetchFile; ffmpegLoaded = true;
+    return { engine: ffmpeg, fetchFile: fetchFileFn };
 }
 function scaledDimensions(width, height, maxLongEdge) {
     if (!width || !height) throw new Error('Не удалось определить разрешение видео.');
@@ -173,7 +184,7 @@ $('compressBtn').addEventListener('click', async () => {
         $('statusNote').textContent = passthrough ? 'Потоки скопированы без перекодирования. Выбранное разрешение при 0% не применяется.' : 'Готово. Исходный файл не изменён.';
     } catch (error) {
         console.error(error);
-        showError(`Не удалось обработать видео: ${error && error.message ? error.message : error}. Проверьте подключение к интернету для загрузки FFmpeg и попробуйте файл меньшего размера.`);
+        showError(`Не удалось обработать видео: ${error && error.message ? error.message : error}. Если ошибка повторяется, откройте консоль браузера (F12) или попробуйте файл меньшего размера.`);
         $('statusText').textContent = 'Ошибка обработки';
     } finally {
         if (engine) {
